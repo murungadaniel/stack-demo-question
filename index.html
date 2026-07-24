@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Identical vectors — STACK preview</title>
+
+<!-- MathJax 3 (same config STACK's own API demo uses) -->
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)'], ['$', '$']],
+    displayMath: [['\\[', '\\]'], ['$$', '$$']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'button']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" id="MathJax-script"></script>
+
+<style>
+  :root { --accent:#8b1a1a; --ok:#1a7f37; --line:#e2e2e2; --muted:#666; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         max-width: 820px; margin: 0 auto; padding: 24px; color:#222; line-height:1.5; }
+  header.brand { display:flex; align-items:center; gap:10px; border-bottom:2px solid var(--accent);
+                 padding-bottom:10px; margin-bottom:6px; }
+  header.brand .logo { font-weight:800; color:var(--accent); font-size:20px; letter-spacing:.5px; }
+  header.brand .qname { color:var(--muted); font-size:14px; }
+  .note { color:var(--muted); font-size:13px; margin:4px 0 18px; }
+  .formulation { background:#fafafa; border:1px solid var(--line); border-radius:8px; padding:16px 18px; }
+  .controls { margin:16px 0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--accent); background:var(--accent);
+           color:#fff; padding:8px 14px; border-radius:6px; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  .filebtn { display:inline-block; font:inherit; cursor:pointer; border:1px dashed var(--accent);
+             background:#fff; color:var(--accent); padding:7px 13px; border-radius:6px; }
+  .loaded { color:var(--muted); font-size:13px; }
+  input[type=text], input:not([type]), textarea, select {
+           font:inherit; padding:3px 6px; border:1px solid #aaa; border-radius:4px; }
+  .stackinputfeedback { display:inline-block; }
+  .stackinputfeedback.validation { margin-left:6px; padding:2px 6px; background:#eef4ff;
+           border:1px solid #cfe0ff; border-radius:4px; font-size:.9em; }
+  #score { font-weight:700; }
+  #score.pass { color:var(--ok); }
+  .feedback { background:#f4f8ff; border-left:4px solid #4a78c9; padding:8px 12px; margin:8px 0; border-radius:0 6px 6px 0; }
+  .feedback.correct { background:#eefaf0; border-color:var(--ok); }
+  .feedback.wrong   { background:#fdf0f0; border-color:var(--accent); }
+  #errors { color:var(--accent); font-weight:600; white-space:pre-wrap; }
+  #correct { background:#fff8e6; border:1px solid #f0dca0; border-radius:6px; padding:8px 12px; }
+  #summary { color:var(--muted); font-size:13px; font-family:ui-monospace, monospace; white-space:pre-wrap; }
+  .spinner { display:none; color:var(--muted); font-size:13px; }
+  .spinner.on { display:inline; }
+  section { margin-top:14px; }
+  h2.sec { font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin:0 0 4px; }
+  /* iframe holders for JSXGraph / GeoGebra panels */
+  [id^=stack-iframe-holder] { width:100%; min-height:400px; }
+</style>
+</head>
+<body>
+<header class="brand">
+  <span class="logo">STACK</span>
+  <span class="qname">interactive preview — Identical vectors</span>
+</header>
+<p class="note">
+  Live preview served by <code>https://stack-api.maths.ed.ac.uk</code>. Answers are validated and graded by that
+  STACK engine in your browser. Nothing is saved. Reopen or regenerate this file after editing the question.
+</p>
+
+<div class="controls" style="margin-top:0">
+  <label class="filebtn">Open a different question XML…
+    <input type="file" id="xmlFile" accept=".xml,.txt" style="display:none">
+  </label>
+  <span class="loaded" id="loadedName"></span>
+</div>
+
+<div id="errors"></div>
+
+<div id="qtext" style="display:none">
+  <div id="output" class="formulation"></div>
+
+  <div class="controls">
+    <button id="submitBtn" onclick="submitAnswers()">Submit answers</button>
+    <button class="secondary" id="fillBtn" onclick="fillCorrect()">Fill in correct answers</button>
+    <button class="secondary" id="variantBtn" onclick="newVariant()" style="display:none">New variant</button>
+    <button class="secondary" id="answerBtn" onclick="toggleAnswer()">Show correct answer</button>
+    <span class="spinner" id="spinner">working…</span>
+    <span id="validity" style="color:var(--accent)"></span>
+  </div>
+
+  <section id="scoreSec" style="display:none">
+    <h2 class="sec">Score</h2>
+    <div id="score"></div>
+  </section>
+
+  <section id="specificfeedback"></section>
+
+  <section id="gfSec" style="display:none">
+    <h2 class="sec">General feedback</h2>
+    <div id="generalfeedback" class="feedback"></div>
+  </section>
+
+  <section id="correctSec" style="display:none">
+    <h2 class="sec">Correct answer</h2>
+    <div id="correct"></div>
+  </section>
+
+  <section id="summarySec" style="display:none">
+    <h2 class="sec">Response summary</h2>
+    <div id="summary"></div>
+  </section>
+</div>
+
+<!-- ===================== CONFIG (injected by the generator) ===================== -->
+<script>
+  // STACK API base URL. Must be a CORS-enabled instance for a file:// page to reach it.
+  const API_URL = "https://stack-api.maths.ed.ac.uk";
+  // The whole Moodle question XML, base64-encoded so it survives inlining verbatim.
+  const QUESTION_B64 = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHF1aXo+CjwhLS0gcXVlc3Rpb246IDI2ODA0NyAgLS0+CiAgPHF1ZXN0aW9uIHR5cGU9InN0YWNrIj4KICAgIDxuYW1lPgogICAgICA8dGV4dD5JZGVudGljYWwgdmVjdG9yczwvdGV4dD4KICAgIDwvbmFtZT4KICAgIDxxdWVzdGlvbnRleHQgZm9ybWF0PSJodG1sIj4KICAgICAgPHRleHQ+PCFbQ0RBVEFbTW92ZSBcKHBfM1wpIGFuZCBcKHBfNFwpIHNvIHRoYXQgdGhlIHZlY3RvciBcKFx2ZWN7cF8zcF80fVwpIGlzIGlkZW50aWNhbCB0byB0aGUgdmVjdG9yIFwoXHZlY3twXzFwXzJ9XCkuDQoNCltbanN4Z3JhcGggaW5wdXQtcmVmLWFuczE9J2FuczFSZWYnXV0NCg0KdmFyIGJvYXJkID0gSlhHLkpTWEdyYXBoLmluaXRCb2FyZChkaXZpZCwgeyBib3VuZGluZ2JveCA6IFstOC41LCA4LjUsIDguNSwgLTguNV0sIGF4aXMgOiB0cnVlIH0pOw0KDQp2YXIgcDEgPSBib2FyZC5jcmVhdGUoJ3BvaW50JywgeyNwMSN9LCB7IG5hbWUgOiAncF8xJywgZml4ZWQ6IHRydWUgfSk7DQp2YXIgcDIgPSBib2FyZC5jcmVhdGUoJ3BvaW50JywgeyNwMiN9LCB7IG5hbWUgOiAncF8yJywgZml4ZWQ6IHRydWUsIGxhc3RBcnJvdzoge3R5cGU6IDIsIHNpemU6IDgsIGhpZ2hsaWdodFNpemU6IDZ9IH0pOw0KDQp2YXIgcDMgPSBib2FyZC5jcmVhdGUoJ3BvaW50JywgeyNwMyN9LCB7IG5hbWUgOiAncF8zJywgZml4ZWQ6IGZhbHNlLCBzbmFwU2l6ZVg6IDAuNSwgc25hcFNpemVZOiAwLjUsIHNuYXBUb0dyaWQ6IHRydWUgfSk7DQp2YXIgcDQgPSBib2FyZC5jcmVhdGUoJ3BvaW50JywgeyNwNCN9LCB7IG5hbWUgOiAncF80JywgZml4ZWQ6IGZhbHNlLCBsYXN0QXJyb3c6IHt0eXBlOiAyLCBzaXplOiA4LCBoaWdobGlnaHRTaXplOiA2fSwgc25hcFNpemVYOiAwLjUsIHNuYXBTaXplWTogMC41LCBzbmFwVG9HcmlkOiB0cnVlIH0pOw0KDQpib2FyZC5jcmVhdGUoJ2Fycm93JywgW3AxLCBwMl0sIHsgZml4ZWQgOiB0cnVlLCBzdHJva2VXaWR0aCA6IDQsIHN0cm9rZU9wYWNpdHkgOiAuNiB9KTsNCmJvYXJkLmNyZWF0ZSgnYXJyb3cnLCBbcDMsIHA0XSwge3N0cm9rZVdpZHRoIDogNCwgc3Ryb2tlT3BhY2l0eSA6IC42IH0pOw0KDQpzdGFja19qeGcuYmluZF9wb2ludF9yZWxhdGl2ZShhbnMxUmVmLCBwMywgcDQpOw0KDQpbWy9qc3hncmFwaF1dDQoNCjxwIHN0eWxlPSJkaXNwbGF5Om5vbmUiPltbaW5wdXQ6YW5zMV1dIFtbdmFsaWRhdGlvbjphbnMxXV08L3A+DQpbW2ZlZWRiYWNrOnBydDFdXV1dPjwvdGV4dD4KICAgIDwvcXVlc3Rpb250ZXh0PgogICAgPGdlbmVyYWxmZWVkYmFjayBmb3JtYXQ9Im1vb2RsZV9hdXRvX2Zvcm1hdCI+CiAgICAgIDx0ZXh0PjwhW0NEQVRBWzxoMz5Xb3JrZWQgU29sdXRpb248L2gzPg0KPHA+VHdvIHZlY3RvcnMgYXJlIGNvbnNpZGVyZWQgPGI+ZXF1aXZhbGVudDwvYj4gKG9yIGlkZW50aWNhbCkgaWYgdGhleSBoYXZlIHRoZSBzYW1lIDxiPm1hZ25pdHVkZTwvYj4gKGxlbmd0aCkgYW5kIHRoZSBzYW1lIDxiPmRpcmVjdGlvbjwvYj4uIEluIHRlcm1zIG9mIGNvb3JkaW5hdGVzLCB0aGlzIG1lYW5zIHRoZWlyIGhvcml6b250YWwgYW5kIHZlcnRpY2FsIGNvbXBvbmVudHMgbXVzdCBiZSBlcXVhbC48L3A+DQoNCjxwPjxiPlN0ZXAgMTogRGV0ZXJtaW5lIHRoZSBjb21wb25lbnRzIG9mIHRoZSBmaXhlZCB2ZWN0b3IgXChcdmVje3BfMXBfMn1cKS48L2I+PC9wPg0KPHA+V2UgY2FsY3VsYXRlIHRoZSBjaGFuZ2UgaW4gXCh4XCkgYW5kIHRoZSBjaGFuZ2UgaW4gXCh5XCkgZnJvbSBwb2ludCBcKHBfMVwpIHRvIFwocF8yXCk6PC9wPg0KPHVsPg0KICAgIDxsaT5DaGFuZ2UgaW4gXCh4XCkgKFwoXERlbHRhIHhcKSk6IFwoIHtAcDJ4QH0gLSAoe0BwMXhAfSkgPSB7QHYxWzFdQH0gXCk8L2xpPg0KICAgIDxsaT5DaGFuZ2UgaW4gXCh5XCkgKFwoXERlbHRhIHlcKSk6IFwoIHtAcDJ5QH0gLSAoe0BwMXlAfSkgPSB7QHYxWzJdQH0gXCk8L2xpPg0KPC91bD4NCjxwPlNvLCB0aGUgdmVjdG9yIFwoXHZlY3twXzFwXzJ9XCkgY2FuIGJlIHdyaXR0ZW4gYXMgdGhlIGNvbHVtbiB2ZWN0b3IgXChcbWF0aGJme3Z9ID0gXGJlZ2lue3BtYXRyaXh9IHtAdjFbMV1AfSBcXCB7QHYxWzJdQH0gXGVuZHtwbWF0cml4fVwpLjwvcD4NCg0KPHA+PGI+U3RlcCAyOiBBZGp1c3QgXChcdmVje3BfM3BfNH1cKS48L2I+PC9wPg0KPHA+Rm9yIFwoXHZlY3twXzNwXzR9XCkgdG8gYmUgaWRlbnRpY2FsIHRvIFwoXHZlY3twXzFwXzJ9XCksIGl0IG11c3QgaGF2ZSB0aGVzZSBzYW1lIGNvbXBvbmVudHMuIFlvdSBjYW4gcGxhY2UgdGhlIHN0YXJ0IHBvaW50IFwocF8zXCkgYW55d2hlcmUgb24gdGhlIGdyaWQsIGJ1dCB0aGUgZW5kIHBvaW50IFwocF80XCkgbXVzdCBiZSBwb3NpdGlvbmVkIHJlbGF0aXZlIHRvIFwocF8zXCkgc3VjaCB0aGF0OjwvcD4NCjx1bD4NCiAgICA8bGk+XCh4XzQgPSB4XzMgKyB7QHYxWzFdQH1cKTwvbGk+DQogICAgPGxpPlwoeV80ID0geV8zICsge0B2MVsyXUB9XCk8L2xpPg0KPC91bD4NCg0KPHA+VGhlIGltYWdlIGJlbG93IHNob3dzIG9uZSBjb3JyZWN0IHNvbHV0aW9uLiBUaGUgYmx1ZSB2ZWN0b3IgaXMgdGhlIHRhcmdldCBcKFx2ZWN7cF8xcF8yfVwpLCBhbmQgdGhlIGdyZWVuIHZlY3RvciBpcyBcKFx2ZWN7cF8zcF80fVwpIGNvcnJlY3RseSBwbGFjZWQgdG8gYmUgZXF1aXZhbGVudC48L3A+DQoNCjxkaXYgc3R5bGU9InRleHQtYWxpZ246IGNlbnRlcjsiPg0KW1tqc3hncmFwaCB3aWR0aD0iNTAwcHgiIGhlaWdodD0iNTAwcHgiXV0NCkpYRy5PcHRpb25zLnRleHQudXNlTWF0aEpheCA9IHRydWU7DQp2YXIgYm9hcmQgPSBKWEcuSlNYR3JhcGguaW5pdEJvYXJkKGRpdmlkLCB7IGJvdW5kaW5nYm94IDogWy04LjUsIDguNSwgOC41LCAtOC41XSwgYXhpcyA6IHRydWUsIHNob3dOYXZpZ2F0aW9uOmZhbHNlLCBzaG93Q29weXJpZ2h0OmZhbHNlfSk7DQoNCi8vIFRoZSB0YXJnZXQgZml4ZWQgdmVjdG9yIChCbHVlKQ0KdmFyIHAxID0gYm9hcmQuY3JlYXRlKCdwb2ludCcsIHsjcDEjfSwgeyBuYW1lIDogJ3BfMScsIGZpeGVkOiB0cnVlLCBzaXplOjMsIGNvbG9yOicjMDAwMGZmJyB9KTsNCnZhciBwMiA9IGJvYXJkLmNyZWF0ZSgncG9pbnQnLCB7I3AyI30sIHsgbmFtZSA6ICdwXzInLCBmaXhlZDogdHJ1ZSwgc2l6ZTozLCBjb2xvcjonIzAwMDBmZicgfSk7DQpib2FyZC5jcmVhdGUoJ2Fycm93JywgW3AxLCBwMl0sIHsgZml4ZWQgOiB0cnVlLCBzdHJva2VXaWR0aCA6IDQsIHN0cm9rZU9wYWNpdHkgOiAuNiwgY29sb3I6JyMwMDAwZmYnIH0pOw0KDQovLyBUaGUgc29sdXRpb24gdmVjdG9yIChHcmVlbikgLSBGaXhlZCBpbiBhIGNvcnJlY3QgcG9zaXRpb24NCi8vIFdlIHBsYWNlIHAzIGF0IGl0cyByYW5kb21pemVkIGluaXRpYWwgc3RhcnRpbmcgcG9pbnQgZGVmaW5lZCBpbiB2YXJpYWJsZXMNCnZhciBwM19zb2wgPSBib2FyZC5jcmVhdGUoJ3BvaW50JywgeyNwMyN9LCB7IG5hbWUgOiAncF8zJywgZml4ZWQ6IHRydWUsIHNpemU6MywgY29sb3I6JyMwMDk5MDAnIH0pOw0KLy8gV2UgY2FsY3VsYXRlIHRoZSBjb3JyZWN0IHA0IHBvc2l0aW9uIHJlbGF0aXZlIHRvIHAzIHVzaW5nIHRoZSB2ZWN0b3IgY29tcG9uZW50IHYxDQp2YXIgcDR4X3NvbCA9IHsjcDN4I30gKyB7I3YxWzFdI307DQp2YXIgcDR5X3NvbCA9IHsjcDN5I30gKyB7I3YxWzJdI307DQoNCnZhciBwNF9zb2wgPSBib2FyZC5jcmVhdGUoJ3BvaW50JywgW3A0eF9zb2wsIHA0eV9zb2xdLCB7IG5hbWUgOiAncF80JywgZml4ZWQ6IHRydWUsIHNpemU6MywgY29sb3I6JyMwMDk5MDAnIH0pOw0KDQpib2FyZC5jcmVhdGUoJ2Fycm93JywgW3AzX3NvbCwgcDRfc29sXSwgeyBmaXhlZCA6IHRydWUsIHN0cm9rZVdpZHRoIDogNCwgc3Ryb2tlT3BhY2l0eSA6IC44LCBjb2xvcjonIzAwOTkwMCcgfSk7DQoNCltbL2pzeGdyYXBoXV0NCjwvZGl2Pg0KDQo8cD5HcmFwaGljYWxseSwgdGhlIGFycm93IGZvciBcKFx2ZWN7cF8zcF80fVwpIG11c3QgbG9vayBwYXJhbGxlbCB0byBcKFx2ZWN7cF8xcF8yfVwpLCBwb2ludCBpbiB0aGUgc2FtZSBkaXJlY3Rpb24sIGFuZCBoYXZlIHRoZSBzYW1lIGxlbmd0aC48L3A+XV0+PC90ZXh0PgogICAgPC9nZW5lcmFsZmVlZGJhY2s+CiAgICA8ZGVmYXVsdGdyYWRlPjE8L2RlZmF1bHRncmFkZT4KICAgIDxwZW5hbHR5PjAuMTwvcGVuYWx0eT4KICAgIDxoaWRkZW4+MDwvaGlkZGVuPgogICAgPGlkbnVtYmVyPjwvaWRudW1iZXI+CiAgICA8c3RhY2t2ZXJzaW9uPgogICAgICA8dGV4dD4yMDI2MDEwNTAwPC90ZXh0PgogICAgPC9zdGFja3ZlcnNpb24+CiAgICA8cXVlc3Rpb252YXJpYWJsZXM+CiAgICAgIDx0ZXh0PnAxeDogcmFuZF93aXRoX3N0ZXAoLTUsIDAsIDEpOw0KcDF5OiByYW5kX3dpdGhfc3RlcCgtNSwgMCwgMSk7DQpwMng6IHAxeCtyYW5kX3dpdGhfc3RlcCgxLCA0LCAxKTsNCnAyeTogcDF5K3JhbmRfd2l0aF9zdGVwKDEsIDUsIDEpOw0KdjE6IFtwMngtcDF4LCBwMnktcDF5XTsNCg0KcDN4OiByYW5kX3dpdGhfc3RlcCgwLCAzLCAxKTsNCnAzeTogcmFuZF93aXRoX3N0ZXAoLTMsIDAsIDEpOw0KcDR4OiBwM3grcmFuZF93aXRoX3N0ZXAoLTUsIC0xLCAxKTsNCnA0eTogcDN5K3JhbmRfd2l0aF9zdGVwKDEsIDUsIDEpOw0KDQpwMTogW3AxeCwgcDF5XTsNCnAyOiBbcDJ4LCBwMnldOw0KcDM6IFtwM3gsIHAzeV07DQpwNDogW3A0eCwgcDR5XTsNCg0KdGExOiBbW3AyeCsxLCBwMnldLCB2MV08L3RleHQ+CiAgICA8L3F1ZXN0aW9udmFyaWFibGVzPgogICAgPHNwZWNpZmljZmVlZGJhY2sgZm9ybWF0PSJodG1sIj4KICAgICAgPHRleHQ+PC90ZXh0PgogICAgPC9zcGVjaWZpY2ZlZWRiYWNrPgogICAgPHF1ZXN0aW9ubm90ZSBmb3JtYXQ9Im1vb2RsZV9hdXRvX2Zvcm1hdCI+CiAgICAgIDx0ZXh0PntAcDFAfSwge0BwMkB9LCB7QHAzQH0sIHtAcDRAfTwvdGV4dD4KICAgIDwvcXVlc3Rpb25ub3RlPgogICAgPHF1ZXN0aW9uZGVzY3JpcHRpb24gZm9ybWF0PSJtb29kbGVfYXV0b19mb3JtYXQiPgogICAgICA8dGV4dD48IVtDREFUQVs8cCBpZD0iYXV0aG9yIj5EYW5pZWwgTXVydW5nYTwvcD4NCjxwIGlkPSJjb25jZXB0Ij48L3A+DQo8cCBpZD0icmV2aWV3ZXIiPjwvcD4NCjxwIGlkPSJyZXZpZXdlciI+PC9wPg0KPHAgaWQ9ImRlc2NyaXB0aW9uIj5JbnRlcmFjdGl2ZSBKU1hHcmFwaCB0YXNrOiBHaXZlbiBhIGZpeGVkIHZlY3RvciBwMXAyIGRlZmluZWQgYnkgcmFuZG9tIGNvb3JkaW5hdGVzLCB0aGUgc3R1ZGVudCBtdXN0IG1hbmlwdWxhdGUgcG9pbnRzIHAzIGFuZCBwNCB0byBjcmVhdGUgYW4gZXF1aXZhbGVudCB2ZWN0b3IgcDNwNC4gVGVzdHMgdW5kZXJzdGFuZGluZyBvZiB2ZWN0b3IgY29tcG9uZW50cyBhbmQgZXF1aXZhbGVuY2UgKG1hZ25pdHVkZS9kaXJlY3Rpb24pIGluZGVwZW5kZW50IG9mIHBvc2l0aW9uLjwvcD5dXT48L3RleHQ+CiAgICA8L3F1ZXN0aW9uZGVzY3JpcHRpb24+CiAgICA8cXVlc3Rpb25zaW1wbGlmeT4xPC9xdWVzdGlvbnNpbXBsaWZ5PgogICAgPGFzc3VtZXBvc2l0aXZlPjA8L2Fzc3VtZXBvc2l0aXZlPgogICAgPGFzc3VtZXJlYWw+MDwvYXNzdW1lcmVhbD4KICAgIDxwcnRjb3JyZWN0IGZvcm1hdD0iaHRtbCI+CiAgICAgIDx0ZXh0PjwhW0NEQVRBWzxzcGFuIHN0eWxlPSJmb250LXNpemU6IDEuNWVtOyBjb2xvcjpncmVlbjsiPjxpIGNsYXNzPSJmYSBmYS1jaGVjayI+PC9pPjwvc3Bhbj4gQ29ycmVjdCBhbnN3ZXIsIHdlbGwgZG9uZS5dXT48L3RleHQ+CiAgICA8L3BydGNvcnJlY3Q+CiAgICA8cHJ0cGFydGlhbGx5Y29ycmVjdCBmb3JtYXQ9Imh0bWwiPgogICAgICA8dGV4dD48IVtDREFUQVs8c3BhbiBzdHlsZT0iZm9udC1zaXplOiAxLjVlbTsgY29sb3I6b3JhbmdlOyI+PGkgY2xhc3M9ImZhIGZhLWFkanVzdCI+PC9pPjwvc3Bhbj4gWW91ciBhbnN3ZXIgaXMgcGFydGlhbGx5IGNvcnJlY3QuXV0+PC90ZXh0PgogICAgPC9wcnRwYXJ0aWFsbHljb3JyZWN0PgogICAgPHBydGluY29ycmVjdCBmb3JtYXQ9Imh0bWwiPgogICAgICA8dGV4dD48IVtDREFUQVs8c3BhbiBzdHlsZT0iZm9udC1zaXplOiAxLjVlbTsgY29sb3I6cmVkOyI+PGkgY2xhc3M9ImZhIGZhLXRpbWVzIj48L2k+PC9zcGFuPiBJbmNvcnJlY3QgYW5zd2VyLl1dPjwvdGV4dD4KICAgIDwvcHJ0aW5jb3JyZWN0PgogICAgPGRlY2ltYWxzPi48L2RlY2ltYWxzPgogICAgPHNjaWVudGlmaWNub3RhdGlvbj4qMTA8L3NjaWVudGlmaWNub3RhdGlvbj4KICAgIDxtdWx0aXBsaWNhdGlvbnNpZ24+ZG90PC9tdWx0aXBsaWNhdGlvbnNpZ24+CiAgICA8c3FydHNpZ24+MTwvc3FydHNpZ24+CiAgICA8Y29tcGxleG5vPmk8L2NvbXBsZXhubz4KICAgIDxpbnZlcnNldHJpZz5jb3MtMTwvaW52ZXJzZXRyaWc+CiAgICA8bG9naWNzeW1ib2w+bGFuZzwvbG9naWNzeW1ib2w+CiAgICA8bWF0cml4cGFyZW5zPls8L21hdHJpeHBhcmVucz4KICAgIDxpc2Jyb2tlbj4wPC9pc2Jyb2tlbj4KICAgIDx2YXJpYW50c3NlbGVjdGlvbnNlZWQ+PC92YXJpYW50c3NlbGVjdGlvbnNlZWQ+CiAgICA8aW5wdXQ+CiAgICAgIDxuYW1lPmFuczE8L25hbWU+CiAgICAgIDx0eXBlPmFsZ2VicmFpYzwvdHlwZT4KICAgICAgPHRhbnM+dGExPC90YW5zPgogICAgICA8Ym94c2l6ZT4xNTwvYm94c2l6ZT4KICAgICAgPHN0cmljdHN5bnRheD4xPC9zdHJpY3RzeW50YXg+CiAgICAgIDxpbnNlcnRzdGFycz4wPC9pbnNlcnRzdGFycz4KICAgICAgPHN5bnRheGhpbnQ+PC9zeW50YXhoaW50PgogICAgICA8c3ludGF4YXR0cmlidXRlPjA8L3N5bnRheGF0dHJpYnV0ZT4KICAgICAgPGZvcmJpZHdvcmRzPjwvZm9yYmlkd29yZHM+CiAgICAgIDxhbGxvd3dvcmRzPjwvYWxsb3d3b3Jkcz4KICAgICAgPGZvcmJpZGZsb2F0PjA8L2ZvcmJpZGZsb2F0PgogICAgICA8cmVxdWlyZWxvd2VzdHRlcm1zPjA8L3JlcXVpcmVsb3dlc3R0ZXJtcz4KICAgICAgPGNoZWNrYW5zd2VydHlwZT4wPC9jaGVja2Fuc3dlcnR5cGU+CiAgICAgIDxtdXN0dmVyaWZ5PjA8L211c3R2ZXJpZnk+CiAgICAgIDxzaG93dmFsaWRhdGlvbj4wPC9zaG93dmFsaWRhdGlvbj4KICAgICAgPG9wdGlvbnM+PC9vcHRpb25zPgogICAgPC9pbnB1dD4KICAgIDxwcnQ+CiAgICAgIDxuYW1lPnBydDE8L25hbWU+CiAgICAgIDx2YWx1ZT4xLjAwMDAwMDA8L3ZhbHVlPgogICAgICA8YXV0b3NpbXBsaWZ5PjE8L2F1dG9zaW1wbGlmeT4KICAgICAgPGZlZWRiYWNrc3R5bGU+MTwvZmVlZGJhY2tzdHlsZT4KICAgICAgPGZlZWRiYWNrdmFyaWFibGVzPgogICAgICAgIDx0ZXh0PnN2OiBhbnMxWzJdOw0Kc3RhY2s6IG1hdHJpeChzdiwgdjEpOw0KaXNfcGFyYWxsZWw6IGlzKHJhbmsoc3RhY2spID0gMSk7PC90ZXh0PgogICAgICA8L2ZlZWRiYWNrdmFyaWFibGVzPgogICAgICA8bm9kZT4KICAgICAgICA8bmFtZT4wPC9uYW1lPgogICAgICAgIDxkZXNjcmlwdGlvbj48L2Rlc2NyaXB0aW9uPgogICAgICAgIDxhbnN3ZXJ0ZXN0PkFsZ0VxdWl2PC9hbnN3ZXJ0ZXN0PgogICAgICAgIDxzYW5zPnN2PC9zYW5zPgogICAgICAgIDx0YW5zPi12MTwvdGFucz4KICAgICAgICA8dGVzdG9wdGlvbnM+PC90ZXN0b3B0aW9ucz4KICAgICAgICA8cXVpZXQ+MTwvcXVpZXQ+CiAgICAgICAgPHRydWVzY29yZW1vZGU+PTwvdHJ1ZXNjb3JlbW9kZT4KICAgICAgICA8dHJ1ZXNjb3JlPjA8L3RydWVzY29yZT4KICAgICAgICA8dHJ1ZXBlbmFsdHk+PC90cnVlcGVuYWx0eT4KICAgICAgICA8dHJ1ZW5leHRub2RlPi0xPC90cnVlbmV4dG5vZGU+CiAgICAgICAgPHRydWVhbnN3ZXJub3RlPnBydDEtMS1UPC90cnVlYW5zd2Vybm90ZT4KICAgICAgICA8dHJ1ZWZlZWRiYWNrIGZvcm1hdD0iaHRtbCI+CiAgICAgICAgICA8dGV4dD5Zb3VyIHZlY3RvciBpcyBvcHBvc2l0ZSB0byBcKFx2ZWN7cF8xcF8yfVwpLCBub3QgaWRlbnRpY2FsITwvdGV4dD4KICAgICAgICA8L3RydWVmZWVkYmFjaz4KICAgICAgICA8ZmFsc2VzY29yZW1vZGU+PTwvZmFsc2VzY29yZW1vZGU+CiAgICAgICAgPGZhbHNlc2NvcmU+MDwvZmFsc2VzY29yZT4KICAgICAgICA8ZmFsc2VwZW5hbHR5PjwvZmFsc2VwZW5hbHR5PgogICAgICAgIDxmYWxzZW5leHRub2RlPjE8L2ZhbHNlbmV4dG5vZGU+CiAgICAgICAgPGZhbHNlYW5zd2Vybm90ZT5wcnQxLTEtRjwvZmFsc2VhbnN3ZXJub3RlPgogICAgICAgIDxmYWxzZWZlZWRiYWNrIGZvcm1hdD0iaHRtbCI+CiAgICAgICAgICA8dGV4dD48L3RleHQ+CiAgICAgICAgPC9mYWxzZWZlZWRiYWNrPgogICAgICA8L25vZGU+CiAgICAgIDxub2RlPgogICAgICAgIDxuYW1lPjE8L25hbWU+CiAgICAgICAgPGRlc2NyaXB0aW9uPjwvZGVzY3JpcHRpb24+CiAgICAgICAgPGFuc3dlcnRlc3Q+QWxnRXF1aXY8L2Fuc3dlcnRlc3Q+CiAgICAgICAgPHNhbnM+c3Y8L3NhbnM+CiAgICAgICAgPHRhbnM+djE8L3RhbnM+CiAgICAgICAgPHRlc3RvcHRpb25zPjwvdGVzdG9wdGlvbnM+CiAgICAgICAgPHF1aWV0PjE8L3F1aWV0PgogICAgICAgIDx0cnVlc2NvcmVtb2RlPis8L3RydWVzY29yZW1vZGU+CiAgICAgICAgPHRydWVzY29yZT4xPC90cnVlc2NvcmU+CiAgICAgICAgPHRydWVwZW5hbHR5PjwvdHJ1ZXBlbmFsdHk+CiAgICAgICAgPHRydWVuZXh0bm9kZT4tMTwvdHJ1ZW5leHRub2RlPgogICAgICAgIDx0cnVlYW5zd2Vybm90ZT5wcnQxLTItVDwvdHJ1ZWFuc3dlcm5vdGU+CiAgICAgICAgPHRydWVmZWVkYmFjayBmb3JtYXQ9Imh0bWwiPgogICAgICAgICAgPHRleHQ+PC90ZXh0PgogICAgICAgIDwvdHJ1ZWZlZWRiYWNrPgogICAgICAgIDxmYWxzZXNjb3JlbW9kZT4tPC9mYWxzZXNjb3JlbW9kZT4KICAgICAgICA8ZmFsc2VzY29yZT4wPC9mYWxzZXNjb3JlPgogICAgICAgIDxmYWxzZXBlbmFsdHk+PC9mYWxzZXBlbmFsdHk+CiAgICAgICAgPGZhbHNlbmV4dG5vZGU+MjwvZmFsc2VuZXh0bm9kZT4KICAgICAgICA8ZmFsc2VhbnN3ZXJub3RlPnBydDEtMi1GPC9mYWxzZWFuc3dlcm5vdGU+CiAgICAgICAgPGZhbHNlZmVlZGJhY2sgZm9ybWF0PSJodG1sIj4KICAgICAgICAgIDx0ZXh0PjwvdGV4dD4KICAgICAgICA8L2ZhbHNlZmVlZGJhY2s+CiAgICAgIDwvbm9kZT4KICAgICAgPG5vZGU+CiAgICAgICAgPG5hbWU+MjwvbmFtZT4KICAgICAgICA8ZGVzY3JpcHRpb24+PC9kZXNjcmlwdGlvbj4KICAgICAgICA8YW5zd2VydGVzdD5BbGdFcXVpdjwvYW5zd2VydGVzdD4KICAgICAgICA8c2Fucz5pc19wYXJhbGxlbDwvc2Fucz4KICAgICAgICA8dGFucz50cnVlPC90YW5zPgogICAgICAgIDx0ZXN0b3B0aW9ucz48L3Rlc3RvcHRpb25zPgogICAgICAgIDxxdWlldD4xPC9xdWlldD4KICAgICAgICA8dHJ1ZXNjb3JlbW9kZT4rPC90cnVlc2NvcmVtb2RlPgogICAgICAgIDx0cnVlc2NvcmU+MDwvdHJ1ZXNjb3JlPgogICAgICAgIDx0cnVlcGVuYWx0eT48L3RydWVwZW5hbHR5PgogICAgICAgIDx0cnVlbmV4dG5vZGU+LTE8L3RydWVuZXh0bm9kZT4KICAgICAgICA8dHJ1ZWFuc3dlcm5vdGU+cHJ0MS0zLVQ8L3RydWVhbnN3ZXJub3RlPgogICAgICAgIDx0cnVlZmVlZGJhY2sgZm9ybWF0PSJodG1sIj4KICAgICAgICAgIDx0ZXh0PllvdXIgdmVjdG9yIGlzIHBhcmFsbGVsIHRvIFwoXHZlY3twXzFwXzJ9XCksIGJ1dCBub3QgaWRlbnRpY2FsITwvdGV4dD4KICAgICAgICA8L3RydWVmZWVkYmFjaz4KICAgICAgICA8ZmFsc2VzY29yZW1vZGU+LTwvZmFsc2VzY29yZW1vZGU+CiAgICAgICAgPGZhbHNlc2NvcmU+MDwvZmFsc2VzY29yZT4KICAgICAgICA8ZmFsc2VwZW5hbHR5PjwvZmFsc2VwZW5hbHR5PgogICAgICAgIDxmYWxzZW5leHRub2RlPi0xPC9mYWxzZW5leHRub2RlPgogICAgICAgIDxmYWxzZWFuc3dlcm5vdGU+cHJ0MS0zLUY8L2ZhbHNlYW5zd2Vybm90ZT4KICAgICAgICA8ZmFsc2VmZWVkYmFjayBmb3JtYXQ9Imh0bWwiPgogICAgICAgICAgPHRleHQ+WW91ciB2ZWN0b3IgaXMgbm90IGlkZW50aWNhbCB0byBcKFx2ZWN7cF8xcF8yfVwpOyBpbiBmYWN0LCBpcyBpdCBub3QgZXZlbiBwYXJhbGxlbCE8L3RleHQ+CiAgICAgICAgPC9mYWxzZWZlZWRiYWNrPgogICAgICA8L25vZGU+CiAgICA8L3BydD4KICAgIDxkZXBsb3llZHNlZWQ+MTU4NjkwNzExNjwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4xNDcyNjIzMzk0PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjEyMDU5Njk5NTQ8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+NTQyNzczNTk3PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjE2OTY1NDY0NzU8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+MjE0MTA1OTI4MzwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4zMDU3ODkyNDI8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+MzI2NjYyOTUyPC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjc5NjA3MTg4MTwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4xOTU2OTI2NTE0PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjExNTQ0Mjk4NDk8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+MTIwODE5MDcwPC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjM1OTEwMjUyMjwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD40MDkzNTY2NjwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4xMjYwODg0ODgwPC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjU5NTA2MTIxNTwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4xODQzNzg1NzkyPC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjEzMzI4Mzg0NDE8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+MTk0ODkxMDE4PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjYzOTI1NTEzMDwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD45MTAxNzM5MDwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4xNjY0MDI1MzM2PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjE0NDQzMzYzMTwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4yMDM5ODQyMjk1PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjE2MTcxODA2NzU8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+MTY2MzQ1MzE5PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjE4NTM4NjAxNzI8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+NTIzNjY4MDgxPC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjQ1MTAyMDU5NTwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD4xMTg4MDQ1NTQwPC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjE1OTI5NTU2MTY8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+MTYwNzQ1NzI0NTwvZGVwbG95ZWRzZWVkPgogICAgPGRlcGxveWVkc2VlZD40NjY1MTI1NjA8L2RlcGxveWVkc2VlZD4KICAgIDxkZXBsb3llZHNlZWQ+ODIyODI2MzY2PC9kZXBsb3llZHNlZWQ+CiAgICA8ZGVwbG95ZWRzZWVkPjEzNDU1NDM3NzQ8L2RlcGxveWVkc2VlZD4KICAgIDxxdGVzdD4KICAgICAgPHRlc3RjYXNlPjE8L3Rlc3RjYXNlPgogICAgICA8ZGVzY3JpcHRpb24+VGVzdCBjYXNlIGFzc3VtaW5nIHRoZSB0ZWFjaGVyJ3MgaW5wdXQgZ2V0cyBmdWxsIG1hcmtzLjwvZGVzY3JpcHRpb24+CiAgICAgIDx0ZXN0aW5wdXQ+CiAgICAgICAgPG5hbWU+YW5zMTwvbmFtZT4KICAgICAgICA8dmFsdWU+dGExPC92YWx1ZT4KICAgICAgPC90ZXN0aW5wdXQ+CiAgICAgIDxleHBlY3RlZD4KICAgICAgICA8bmFtZT5wcnQxPC9uYW1lPgogICAgICAgIDxleHBlY3RlZHNjb3JlPjEuMDAwMDAwMDwvZXhwZWN0ZWRzY29yZT4KICAgICAgICA8ZXhwZWN0ZWRwZW5hbHR5PjAuMDAwMDAwMDwvZXhwZWN0ZWRwZW5hbHR5PgogICAgICAgIDxleHBlY3RlZGFuc3dlcm5vdGU+cHJ0MS0yLVQ8L2V4cGVjdGVkYW5zd2Vybm90ZT4KICAgICAgPC9leHBlY3RlZD4KICAgIDwvcXRlc3Q+CiAgICA8cXRlc3Q+CiAgICAgIDx0ZXN0Y2FzZT4yPC90ZXN0Y2FzZT4KICAgICAgPGRlc2NyaXB0aW9uPjwvZGVzY3JpcHRpb24+CiAgICAgIDx0ZXN0aW5wdXQ+CiAgICAgICAgPG5hbWU+YW5zMTwvbmFtZT4KICAgICAgICA8dmFsdWU+W1swLDBdLCAtdjFdPC92YWx1ZT4KICAgICAgPC90ZXN0aW5wdXQ+CiAgICAgIDxleHBlY3RlZD4KICAgICAgICA8bmFtZT5wcnQxPC9uYW1lPgogICAgICAgIDxleHBlY3RlZHNjb3JlPjAuMDAwMDAwMDwvZXhwZWN0ZWRzY29yZT4KICAgICAgICA8ZXhwZWN0ZWRwZW5hbHR5PjwvZXhwZWN0ZWRwZW5hbHR5PgogICAgICAgIDxleHBlY3RlZGFuc3dlcm5vdGU+cHJ0MS0xLVQ8L2V4cGVjdGVkYW5zd2Vybm90ZT4KICAgICAgPC9leHBlY3RlZD4KICAgIDwvcXRlc3Q+CiAgICA8cXRlc3Q+CiAgICAgIDx0ZXN0Y2FzZT4zPC90ZXN0Y2FzZT4KICAgICAgPGRlc2NyaXB0aW9uPjwvZGVzY3JpcHRpb24+CiAgICAgIDx0ZXN0aW5wdXQ+CiAgICAgICAgPG5hbWU+YW5zMTwvbmFtZT4KICAgICAgICA8dmFsdWU+W1swLDBdLCAyKnYxXTwvdmFsdWU+CiAgICAgIDwvdGVzdGlucHV0PgogICAgICA8ZXhwZWN0ZWQ+CiAgICAgICAgPG5hbWU+cHJ0MTwvbmFtZT4KICAgICAgICA8ZXhwZWN0ZWRzY29yZT4wLjAwMDAwMDA8L2V4cGVjdGVkc2NvcmU+CiAgICAgICAgPGV4cGVjdGVkcGVuYWx0eT48L2V4cGVjdGVkcGVuYWx0eT4KICAgICAgICA8ZXhwZWN0ZWRhbnN3ZXJub3RlPnBydDEtMy1UPC9leHBlY3RlZGFuc3dlcm5vdGU+CiAgICAgIDwvZXhwZWN0ZWQ+CiAgICA8L3F0ZXN0PgogICAgPHF0ZXN0PgogICAgICA8dGVzdGNhc2U+NDwvdGVzdGNhc2U+CiAgICAgIDxkZXNjcmlwdGlvbj48L2Rlc2NyaXB0aW9uPgogICAgICA8dGVzdGlucHV0PgogICAgICAgIDxuYW1lPmFuczE8L25hbWU+CiAgICAgICAgPHZhbHVlPltbMCwwXSwgW3YxWzJdLCAtdjFbMV1dXTwvdmFsdWU+CiAgICAgIDwvdGVzdGlucHV0PgogICAgICA8ZXhwZWN0ZWQ+CiAgICAgICAgPG5hbWU+cHJ0MTwvbmFtZT4KICAgICAgICA8ZXhwZWN0ZWRzY29yZT4wLjAwMDAwMDA8L2V4cGVjdGVkc2NvcmU+CiAgICAgICAgPGV4cGVjdGVkcGVuYWx0eT48L2V4cGVjdGVkcGVuYWx0eT4KICAgICAgICA8ZXhwZWN0ZWRhbnN3ZXJub3RlPnBydDEtMy1GPC9leHBlY3RlZGFuc3dlcm5vdGU+CiAgICAgIDwvZXhwZWN0ZWQ+CiAgICA8L3F0ZXN0PgogIDwvcXVlc3Rpb24+Cgo8L3F1aXo+";
+</script>
+
+<!-- ============ stackjsvle.js (iframe bridge for JSXGraph/GeoGebra panels) ============ -->
+<!-- Verbatim from maths/moodle-qtype_stack (GPLv3), plus a CustomEvents no-op shim so it
+     runs outside Moodle. This handles STACK-JS panels that draw into sandboxed iframes. -->
+<script>
+if (typeof CustomEvents === 'undefined') {
+  window.CustomEvents = { notifyFilterContentUpdated: function(){} };
+}
+</script>
+<script>
+/* eslint-disable */
+'use strict';
+let IFRAMES = {};
+let INPUTS = {};
+let INPUTS_INPUT_EVENT = {};
+let DISABLE_CHANGES = false;
+
+function vle_get_element(id) {
+    let candidate = document.getElementById(id);
+    let iter = candidate;
+    while (iter && !iter.classList.contains('formulation')) { iter = iter.parentElement; }
+    if (iter && iter.classList.contains('formulation')) { return candidate; }
+    return null;
+}
+function vle_get_input_element(name, srciframe) {
+    let initialcandidate = document.getElementById(srciframe);
+    let iter = initialcandidate;
+    while (iter && !iter.classList.contains('formulation')) { iter = iter.parentElement; }
+    if (iter && iter.classList.contains('formulation')) {
+        let possible = iter.querySelector('input[id$="_' + name + '"]');
+        if (possible !== null) { return possible; }
+        possible = iter.querySelector('input[id$="_' + name + '_1"][type=radio]');
+        if (possible !== null) { return possible; }
+        possible = iter.querySelector('select[id$="_' + name + '"]');
+        if (possible !== null) { return possible; }
+    }
+    let possible = document.querySelector('.formulation input[id$="_' + name + '"]');
+    if (possible !== null) { return possible; }
+    possible = document.querySelector('.formulation input[id$="_' + name + '_1"][type=radio]');
+    if (possible !== null) { return possible; }
+    possible = document.querySelector('.formulation select[id$="_' + name + '"]');
+    return possible;
+}
+function vle_update_input(inputelement) {
+    inputelement.dispatchEvent(new Event('change'));
+    inputelement.dispatchEvent(new Event('input'));
+}
+function vle_update_dom(modifiedsubtreerootelement) {
+    CustomEvents.notifyFilterContentUpdated(modifiedsubtreerootelement);
+}
+function vle_html_sanitize(src) {
+    let parser = new DOMParser();
+    let doc = parser.parseFromString(src, "text/html");
+    for (let el of doc.querySelectorAll('script, style')) { el.remove(); }
+    for (let el of doc.querySelectorAll('*')) {
+        for (let {name, value} of el.attributes) {
+            if (is_evil_attribute(name, value)) { el.removeAttribute(name); }
+        }
+    }
+    return doc.body;
+}
+function is_evil_attribute(name, value) {
+    const lcname = name.toLowerCase();
+    if (lcname.startsWith('on')) { return true; }
+    if (lcname === 'src' || lcname.endsWith('href')) {
+        const lcvalue = value.replace(/\s+/g, '').toLowerCase();
+        if (lcvalue.includes('javascript:') || lcvalue.includes('data:text')) { return true; }
+    }
+    return false;
+}
+window.addEventListener("message", (e) => {
+    if (!(typeof e.data === 'string' || e.data instanceof String)) { return; }
+    let msg = null;
+    try { msg = JSON.parse(e.data); } catch (e) { return; }
+    if (!(('version' in msg) && msg.version.startsWith('STACK-JS'))) { return; }
+    if (!(('src' in msg) && ('type' in msg) && (msg.src in IFRAMES))) { return; }
+    let element = null;
+    let input = null;
+    let response = { version: 'STACK-JS:1.1.0' };
+    switch (msg.type) {
+    case 'register-input-listener':
+        input = vle_get_input_element(msg.name, msg.src);
+        if (input === null) {
+            response.type = 'error';
+            response.msg = 'Failed to connect to input: "' + msg.name + '"';
+            response.tgt = msg.src;
+            IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(response), '*');
+            return;
+        }
+        response.type = 'initial-input';
+        response.name = msg.name;
+        response.tgt = msg.src;
+        if (input.nodeName.toLowerCase() === 'select') {
+            response.value = input.value; response['input-type'] = 'select';
+            response['input-readonly'] = input.hasAttribute('disabled');
+        } else if (input.type === 'checkbox') {
+            response.value = input.checked; response['input-type'] = 'checkbox';
+            response['input-readonly'] = input.hasAttribute('disabled');
+        } else {
+            response.value = input.value; response['input-type'] = input.type;
+            response['input-readonly'] = input.hasAttribute('readonly');
+        }
+        if (input.type === 'radio') {
+            response['input-readonly'] = input.hasAttribute('disabled');
+            response.value = '';
+            for (let inp of document.querySelectorAll('input[type=radio][name=' + CSS.escape(input.name) + ']')) {
+                if (inp.checked) { response.value = inp.value; }
+            }
+        }
+        if (input.id in INPUTS) {
+            if (msg.src in INPUTS[input.id]) { return; }
+            if (input.type !== 'radio') { INPUTS[input.id].push(msg.src); }
+            else {
+                let radgroup = document.querySelectorAll('input[type=radio][name=' + CSS.escape(input.name) + ']');
+                for (let inp of radgroup) { INPUTS[inp.id].push(msg.src); }
+            }
+        } else {
+            if (input.type !== 'radio') { INPUTS[input.id] = [msg.src]; }
+            else {
+                let radgroup = document.querySelectorAll('input[type=radio][name=' + CSS.escape(input.name) + ']');
+                for (let inp of radgroup) { INPUTS[inp.id] = [msg.src]; }
+            }
+            if (input.type !== 'radio') {
+                input.addEventListener('change', () => {
+                    if (DISABLE_CHANGES) { return; }
+                    let resp = { version: 'STACK-JS:1.0.0', type: 'changed-input', name: msg.name };
+                    resp['value'] = (input.type === 'checkbox') ? input.checked : input.value;
+                    for (let tgt of INPUTS[input.id]) {
+                        resp['tgt'] = tgt;
+                        IFRAMES[tgt].contentWindow.postMessage(JSON.stringify(resp), '*');
+                    }
+                });
+            } else {
+                let radgroup = document.querySelectorAll('input[type=radio][name=' + CSS.escape(input.name) + ']');
+                radgroup.forEach((inp) => {
+                    inp.addEventListener('change', () => {
+                        if (DISABLE_CHANGES) { return; }
+                        let resp = { version: 'STACK-JS:1.0.0', type: 'changed-input', name: msg.name };
+                        if (inp.checked) { resp.value = inp.value; } else { return; }
+                        for (let tgt of INPUTS[inp.id]) {
+                            resp['tgt'] = tgt;
+                            IFRAMES[tgt].contentWindow.postMessage(JSON.stringify(resp), '*');
+                        }
+                    });
+                });
+            }
+        }
+        if (('track-input' in msg) && msg['track-input'] && input.type !== 'radio') {
+            if (input.id in INPUTS_INPUT_EVENT) {
+                if (msg.src in INPUTS_INPUT_EVENT[input.id]) { return; }
+                INPUTS_INPUT_EVENT[input.id].push(msg.src);
+            } else {
+                INPUTS_INPUT_EVENT[input.id] = [msg.src];
+                input.addEventListener('input', () => {
+                    if (DISABLE_CHANGES) { return; }
+                    let resp = { version: 'STACK-JS:1.0.0', type: 'changed-input', name: msg.name };
+                    resp['value'] = (input.type === 'checkbox') ? input.checked : input.value;
+                    for (let tgt of INPUTS_INPUT_EVENT[input.id]) {
+                        resp['tgt'] = tgt;
+                        IFRAMES[tgt].contentWindow.postMessage(JSON.stringify(resp), '*');
+                    }
+                });
+            }
+        }
+        if (!(msg.src in INPUTS[input.id])) {
+            IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(response), '*');
+        }
+        break;
+    case 'changed-input':
+        input = vle_get_input_element(msg.name, msg.src);
+        if (input === null) {
+            const ret = { version: 'STACK-JS:1.0.0', type: 'error',
+                msg: 'Failed to modify input: "' + msg.name + '"', tgt: msg.src };
+            IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(ret), '*');
+            return;
+        }
+        DISABLE_CHANGES = true;
+        if (input.type === 'checkbox') { input.checked = msg.value; } else { input.value = msg.value; }
+        vle_update_input(input);
+        DISABLE_CHANGES = false;
+        response.type = 'changed-input'; response.name = msg.name; response.value = msg.value;
+        for (let tgt of INPUTS[input.id]) {
+            if (tgt !== msg.src) {
+                response.tgt = tgt;
+                IFRAMES[tgt].contentWindow.postMessage(JSON.stringify(response), '*');
+            }
+        }
+        break;
+    case 'toggle-visibility':
+        element = vle_get_element(msg.target);
+        if (element === null) {
+            const ret = { version: 'STACK-JS:1.0.0', type: 'error',
+                msg: 'Failed to find element: "' + msg.target + '"', tgt: msg.src };
+            IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(ret), '*');
+            return;
+        }
+        if (msg.set === 'show') { element.style.display = 'block'; vle_update_dom(element); }
+        else if (msg.set === 'hide') { element.style.display = 'none'; }
+        break;
+    case 'change-content':
+        element = vle_get_element(msg.target);
+        if (element === null) {
+            response.type = 'error';
+            response.msg = 'Failed to find element: "' + msg.target + '"';
+            response.tgt = msg.src;
+            IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(response), '*');
+            return;
+        }
+        element.replaceChildren(vle_html_sanitize(msg.content));
+        vle_update_dom(element);
+        break;
+    case 'get-content':
+        element = vle_get_element(msg.target);
+        response.type = 'xfer-content'; response.tgt = msg.src; response.target = msg.target;
+        response.content = null;
+        if (element !== null) { response.content = element.innerHTML; }
+        IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(response), '*');
+        break;
+    case 'resize-frame':
+        element = IFRAMES[msg.src].parentElement;
+        element.style.width = msg.width; element.style.height = msg.height;
+        IFRAMES[msg.src].style.width = '100%'; IFRAMES[msg.src].style.height = '100%';
+        vle_update_dom(element);
+        break;
+    case 'ping':
+        response.type = 'ping'; response.tgt = msg.src;
+        IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(response), '*');
+        return;
+    case 'initial-input':
+    case 'error':
+        break;
+    default:
+        response.type = 'error';
+        response.msg = 'Unknown message-type: "' + msg.type + '"';
+        response.tgt = msg.src;
+        IFRAMES[msg.src].contentWindow.postMessage(JSON.stringify(response), '*');
+    }
+});
+function create_iframe(iframeid, content, targetdivid, title, scrolling, evil) {
+    const frm = document.createElement('iframe');
+    frm.id = iframeid;
+    frm.style.width = '100%'; frm.style.height = '100%'; frm.style.border = 0;
+    if (scrolling === false) { frm.scrolling = 'no'; frm.style.overflow = 'hidden'; }
+    else { frm.scrolling = 'yes'; }
+    frm.title = title;
+    frm.referrerpolicy = 'no-referrer';
+    if (!evil) { frm.sandbox = 'allow-scripts allow-downloads'; }
+    frm.srcdoc = content;
+    document.getElementById(targetdivid).replaceChildren(frm);
+    IFRAMES[iframeid] = frm;
+}
+</script>
+
+<!-- ================= preview client (render / validate / grade) ================= -->
+<!-- Adapted from Sam Fearn's stackapicalls.js (IDEMSInternational/stack-api-example, GPLv3):
+     single embedded question, base64 inline XML instead of fetch(), MathJax 3 typesetting. -->
+<script>
+/* eslint-disable */
+const inputPrefix = 'stackapi_input_';
+const feedbackPrefix = 'stackapi_fb_';
+const validationPrefix = 'stackapi_val_';
+const timeOutHandler = {};
+
+let SEEDS = [];       // deployed seeds, if the question randomises
+let seedIndex = 0;    // which variant we are showing
+let QUESTION_XML = '';
+let answerVisible = false;
+let lastInputs = {};  // questioninputs from the most recent render (for Fill correct answers)
+
+function b64ToUtf8(b64) {
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+// Pull the single STACK question and its deployed seeds out of a raw XML string.
+// Returns the question's name (for the header). Used for both the embedded question
+// and any XML the author later opens with the file picker.
+function loadQuestionFromString(raw) {
+  const doc = new DOMParser().parseFromString(raw, 'text/xml');
+  let node = null;
+  for (const q of doc.getElementsByTagName('question')) {
+    if ((q.getAttribute('type') || '').toLowerCase() === 'stack') { node = q; break; }
+  }
+  if (!node) { throw new Error('No <question type="stack"> found in that XML.'); }
+  QUESTION_XML = '<quiz>\n' + node.outerHTML + '\n</quiz>';
+  SEEDS = Array.from(node.querySelectorAll('deployedseed')).map(s => parseInt(s.textContent, 10));
+  seedIndex = 0;
+  const nm = node.querySelector('name text');
+  return nm ? nm.textContent.trim() : '';
+}
+function loadQuestion() { return loadQuestionFromString(b64ToUtf8(QUESTION_B64)); }
+
+function currentSeed() {
+  return SEEDS.length ? SEEDS[seedIndex % SEEDS.length] : null;
+}
+
+function spinner(on) {
+  document.getElementById('spinner').classList.toggle('on', on);
+  document.getElementById('submitBtn').disabled = on;
+}
+
+// Collect the student's current answers into the API's {inputName: value} map.
+function collectAnswers() {
+  const res = {};
+  const scan = (nodes) => {
+    for (const el of nodes) {
+      if (el.name && el.name.indexOf(inputPrefix) === 0 && el.name.indexOf('_val') === -1) {
+        if (el.type === 'checkbox' || el.type === 'radio') {
+          if (el.checked) { res[el.name.slice(inputPrefix.length)] = el.value; }
+        } else {
+          res[el.name.slice(inputPrefix.length)] = el.value;
+        }
+      }
+    }
+  };
+  scan(document.getElementsByTagName('input'));
+  scan(document.getElementsByTagName('textarea'));
+  scan(document.getElementsByTagName('select'));
+  return res;
+}
+
+function baseData() {
+  return {
+    questionDefinition: QUESTION_XML,
+    seed: currentSeed(),
+    answers: collectAnswers(),
+    renderInputs: inputPrefix,
+    readOnly: false
+  };
+}
+
+async function apiPost(route, body) {
+  const r = await fetch(API_URL.replace(/\/$/, '') + '/' + route, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': 'en' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+function showError(e) {
+  const corsHint = ' — if this is a CORS/network error, the API at ' + API_URL +
+    ' may not allow cross-origin requests from a file:// page. Use a CORS-enabled STACK instance, ' +
+    'or serve this file over http (e.g. `python3 -m http.server` in this folder).';
+  document.getElementById('errors').innerText = (e && e.message ? e.message : e) + corsHint;
+  spinner(false);
+}
+
+function plotUrl(file) { return API_URL.replace(/\/$/, '') + '/plots/' + file; }
+
+function renameIframeHolders() {
+  for (const iframe of document.querySelectorAll('[id^=stack-iframe-holder]:not([id$=old])')) {
+    iframe.id = iframe.id + '_old';
+  }
+}
+function createIframes(iframes) {
+  const corsFragment = '/cors.php?name=';
+  for (const iframe of (iframes || [])) {
+    create_iframe(iframe[0], iframe[1].replaceAll(corsFragment, API_URL.replace(/\/$/, '') + corsFragment),
+                  ...iframe.slice(2));
+  }
+}
+function replaceFeedbackTags(text) {
+  let result = text;
+  const tags = text.match(/\[\[feedback:.*?\]\]/g);
+  if (tags) { for (const tag of tags) {
+    result = result.replace(tag, "<div name='" + feedbackPrefix + tag.slice(11, -2) + "'></div>");
+  } }
+  return result;
+}
+
+// ---- render ----
+async function render() {
+  spinner(true);
+  document.getElementById('errors').innerText = '';
+  try {
+    const data = baseData();
+    delete data.answers;
+    const json = await apiPost('render', data);
+    if (json.message) { showError({ message: json.message }); return; }
+
+    renameIframeHolders();
+    let question = json.questionrender;
+    const inputs = json.questioninputs || {};
+    lastInputs = inputs;
+    let correct = '';
+
+    for (const [name, input] of Object.entries(inputs)) {
+      question = question.replace('[[input:' + name + ']]', input.render);
+      question = question.replace('[[validation:' + name + ']]',
+        "<span name='" + validationPrefix + name + "' class='stackinputfeedback empty'></span>");
+      if (input.samplesolutionrender && name !== 'remember') {
+        correct += '<p>A correct answer is: ';
+        correct += (input.samplesolutionrender.substring(0, 1) === '<')
+          ? input.samplesolutionrender : '\\[{' + input.samplesolutionrender + '}\\]';
+        if (input.samplesolution) {
+          let typed = '';
+          for (const [k, sol] of Object.entries(input.samplesolution)) {
+            if (k.indexOf('_val') === -1 && !(typeof sol === 'string' && sol.startsWith('[[{"used":'))) {
+              typed += "<span class='correct-answer'>" + String(sol).replace(/\n/g, '<br>') + '</span> ';
+            }
+          }
+          if (typed) { correct += ', typed as: ' + typed; }
+        }
+        correct += '.</p>';
+      } else if (name !== 'remember' && input.samplesolution) {
+        for (const sol of Object.values(input.samplesolution)) {
+          if (input.configuration && input.configuration.options) {
+            correct += "<p class='correct-answer'>" + input.configuration.options[sol] + '</p>';
+          }
+        }
+      }
+    }
+
+    for (const [name, file] of Object.entries(json.questionassets || {})) {
+      question = question.replace(name, plotUrl(file));
+      if (json.questionsamplesolutiontext) json.questionsamplesolutiontext = json.questionsamplesolutiontext.replace(name, plotUrl(file));
+      correct = correct.replace(name, plotUrl(file));
+    }
+
+    question = replaceFeedbackTags(question);
+    document.getElementById('output').innerHTML = question;
+    document.getElementById('qtext').style.display = 'block';
+
+    // live validation on input, 1s after the student stops typing
+    for (const name of Object.keys(inputs)) {
+      for (const el of document.querySelectorAll('[name^=' + CSS.escape(inputPrefix + name) + ']')) {
+        el.oninput = (ev) => {
+          if (timeOutHandler[ev.target.id]) { clearTimeout(timeOutHandler[ev.target.id]); }
+          timeOutHandler[ev.target.id] = setTimeout(() => validate(ev.target), 1000);
+        };
+      }
+    }
+
+    // general feedback / correct answer, reset per render
+    const gf = json.questionsamplesolutiontext;
+    document.getElementById('generalfeedback').innerHTML = gf ? replaceFeedbackTags(gf) : '';
+    document.getElementById('correct').innerHTML = correct;
+    document.getElementById('scoreSec').style.display = 'none';
+    document.getElementById('gfSec').style.display = 'none';
+    document.getElementById('summarySec').style.display = 'none';
+    document.getElementById('correctSec').style.display = 'none';
+    answerVisible = false;
+    document.getElementById('answerBtn').innerText = 'Show correct answer';
+    document.getElementById('specificfeedback').innerHTML = '';
+    document.getElementById('validity').innerText = '';
+
+    document.getElementById('variantBtn').style.display = (SEEDS.length > 1) ? 'inline-block' : 'none';
+
+    createIframes(json.iframes);
+    spinner(false);
+    await MathJax.typesetPromise();
+  } catch (e) { showError(e); }
+}
+
+// ---- validate a single input ----
+async function validate(element) {
+  try {
+    const name = element.name.slice(inputPrefix.length).split('_', 1)[0];
+    const data = baseData();
+    data.inputName = name;
+    const json = await apiPost('validate', data);
+    if (json.message) { document.getElementById('errors').innerText = json.message; return; }
+    renameIframeHolders();
+    const html = (json.validation !== undefined) ? json.validation : json.Validation;
+    const holder = document.getElementsByName(validationPrefix + name)[0];
+    if (holder) {
+      holder.innerHTML = html || '';
+      holder.classList.toggle('validation', !!html);
+      holder.classList.toggle('empty', !html);
+    }
+    createIframes(json.iframes);
+    await MathJax.typesetPromise();
+  } catch (e) { showError(e); }
+}
+
+// ---- grade ----
+async function submitAnswers() {
+  if (!document.getElementById('output').innerText) { return; }
+  spinner(true);
+  // clear previous feedback
+  document.getElementById('specificfeedback').innerHTML = '';
+  document.getElementById('summary').innerText = '';
+  document.getElementById('summarySec').style.display = 'none';
+  document.getElementById('scoreSec').style.display = 'none';
+  document.getElementById('validity').innerText = '';
+  for (const el of document.querySelectorAll('[name^=' + feedbackPrefix + ']')) {
+    el.innerHTML = ''; el.classList.remove('feedback');
+  }
+  try {
+    const json = await apiPost('grade', baseData());
+    if (json.message) { showError({ message: json.message }); return; }
+    if (!json.isgradable) {
+      document.getElementById('validity').innerText = ' Please enter valid answers for all parts.';
+      spinner(false);
+      return;
+    }
+    renameIframeHolders();
+    const total = json.scoreweights ? json.scoreweights.total : 1;
+    const scoreEl = document.getElementById('score');
+    const marks = (json.score * total);
+    scoreEl.innerText = marks.toFixed(2) + ' out of ' + total;
+    scoreEl.classList.toggle('pass', Math.abs(json.score - 1) < 1e-9);
+    document.getElementById('scoreSec').style.display = 'block';
+
+    if (json.responsesummary) {
+      document.getElementById('summary').innerText = json.responsesummary;
+      document.getElementById('summarySec').style.display = 'block';
+    }
+
+    // specific feedback
+    const sf = document.getElementById('specificfeedback');
+    if (json.specificfeedback) {
+      let txt = json.specificfeedback;
+      for (const [name, file] of Object.entries(json.gradingassets || {})) { txt = txt.replace(name, plotUrl(file)); }
+      sf.innerHTML = replaceFeedbackTags(txt);
+      sf.classList.add('feedback');
+    } else { sf.classList.remove('feedback'); }
+
+    // per-PRT feedback
+    for (let [name, fb] of Object.entries(json.prts || {})) {
+      for (const [n, file] of Object.entries(json.gradingassets || {})) { fb = fb.replace(n, plotUrl(file)); }
+      const els = document.getElementsByName(feedbackPrefix + name);
+      if (els.length) {
+        if (json.scores[name] !== undefined && json.scoreweights[name]) {
+          fb += '<div style="margin-top:4px;color:#555;font-size:.9em">Marks for this part: ' +
+            (json.scores[name] * json.scoreweights[name] * total).toFixed(2) + ' / ' +
+            (json.scoreweights[name] * total).toFixed(2) + '.</div>';
+        }
+        els[0].innerHTML = fb;
+        els[0].classList.toggle('feedback', !!fb);
+      }
+    }
+    // general feedback becomes visible after grading
+    if (document.getElementById('generalfeedback').innerHTML.trim()) {
+      document.getElementById('gfSec').style.display = 'block';
+    }
+    createIframes(json.iframes);
+    spinner(false);
+    await MathJax.typesetPromise();
+  } catch (e) { showError(e); }
+}
+
+// Populate the input fields with STACK's model answer (from the render response),
+// so the author can submit and confirm the question scores full marks.
+function fillCorrect() {
+  if (!lastInputs || !Object.keys(lastInputs).length) { return; }
+  for (const [name, input] of Object.entries(lastInputs)) {
+    const sol = input.samplesolution;
+    if (!sol || name === 'remember') { continue; }
+    const type = input.configuration && input.configuration.type;
+    const base = inputPrefix + name;
+    if (type === 'radio') {
+      const val = String(Object.values(sol)[0]);
+      for (const r of document.querySelectorAll('input[type=radio][name="' + base + '"]')) {
+        r.checked = (r.value === val);
+        if (r.checked) { r.dispatchEvent(new Event('change')); }
+      }
+    } else if (type === 'checkbox') {
+      const wanted = new Set(Object.values(sol).map(String));
+      for (const c of document.querySelectorAll('input[type=checkbox][name^="' + base + '"]')) {
+        c.checked = wanted.has(c.value);
+        c.dispatchEvent(new Event('change'));
+      }
+    } else if (type === 'dropdown') {
+      const sel = document.querySelector('select[name="' + base + '"]');
+      if (sel) { sel.value = String(Object.values(sol)[0]); sel.dispatchEvent(new Event('change')); }
+    } else {
+      // text-like inputs; may have several sub-fields (e.g. matrix entries)
+      for (const [k, v] of Object.entries(sol)) {
+        if (k.indexOf('_val') !== -1) { continue; }
+        let field = null;
+        for (const nm of [base + k, base + '_' + k, base]) {
+          field = document.querySelector('[name="' + nm + '"]');
+          if (field) { break; }
+        }
+        if (field) { field.value = v; field.dispatchEvent(new Event('input')); }
+      }
+    }
+  }
+  MathJax.typesetPromise();
+}
+
+// Open a different question XML with the file picker (reads locally, no upload/network).
+function handleUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) { return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      document.getElementById('errors').innerText = '';
+      const nm = loadQuestionFromString(String(reader.result));
+      document.getElementById('loadedName').innerText =
+        'Loaded ' + file.name + (nm ? ' — “' + nm + '”' : '');
+      lastInputs = {};
+      render();
+    } catch (e) {
+      document.getElementById('errors').innerText = e.message;
+    }
+  };
+  reader.readAsText(file);
+}
+
+function newVariant() {
+  seedIndex = (seedIndex + 1) % SEEDS.length;
+  render();
+}
+
+function toggleAnswer() {
+  answerVisible = !answerVisible;
+  document.getElementById('correctSec').style.display = answerVisible ? 'block' : 'none';
+  document.getElementById('answerBtn').innerText = answerVisible ? 'Hide correct answer' : 'Show correct answer';
+  if (answerVisible) { MathJax.typesetPromise(); }
+}
+
+// go
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('xmlFile').addEventListener('change', handleUpload);
+  try { loadQuestion(); render(); }
+  catch (e) { document.getElementById('errors').innerText = e.message; }
+});
+</script>
+</body>
+</html>
